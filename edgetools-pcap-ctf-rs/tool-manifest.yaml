@@ -1,0 +1,148 @@
+apiVersion: edgetools.io/v1alpha1
+kind: ToolManifest
+metadata:
+  id: edgetools-pcap-ctf-rs
+  version: "0.1.0"
+  title: "EdgeTools CTFer Rapid PCAP/PCAPNG Forensic Engine"
+  summary: "Zero-dependency pure-Rust CTF traffic-analysis engine for fast flag & covert-channel solving. Covers HTTP (chunked/gzip/multipart/206 Range reassembly), Boolean & Time-based blind SQLi reconstruction, AntSword/Behinder(AES-128)/Godzilla(XOR/AES+gzip) webshell decryption, DNS subdomain exfil (hex/base32/base64), ICMP payload/length/TTL covert channels, TTL 2-bit & port-knocking & bimodal timing covert channels, USB HID keyboard replay (USBPcap/USBMon, Shift/Caps/Backspace) & mouse trajectory SVG/CSV export, FTP PASV/SMTP MIME/Telnet/IRC extraction, 4-layer auto-decode chains, and magic-byte file carving. Boundaries: does NOT decrypt TLS traffic."
+  # EdgeAgentsTools schema only allows official-open-source / official-closed-source / community-open-source;
+  # full source is published under PolyForm Noncommercial 1.0.0 + Share-Alike (not OSI open source).
+  channel: official-open-source
+  license: LicenseRef-PolyForm-Noncommercial-1.0.0-SA
+  repository: https://github.com/jwawawawwa/EdgeAgentsTools-Pcap
+runtime:
+  protocol: cli-json
+  # Placeholder digest: replace with the remote GHCR manifest list @sha256 after publishing the OCI image.
+  image: ghcr.io/jwawawawwa/edgetools-pcap-ctf-rs@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  keepWarm: false
+  entrypoint:
+    - /usr/local/bin/edgetools-pcap-ctf-rs
+caching:
+  ttlSeconds: 86400
+permissions:
+  network:
+    mode: none
+    allowHosts: []
+    allowPorts: []
+  llm:
+    allowGateway: false
+  filesystem:
+    readOnlyRoot: true
+    workspaceMount: /workspace
+  resources:
+    cpuMillicores: 500
+    memoryMB: 256
+    timeoutSeconds: 30
+inputSchema:
+  type: object
+  properties:
+    action:
+      type: string
+      enum:
+        - triage
+        - hunt
+        - decode
+        - stream
+        - carve
+      default: triage
+      description: "Action: 'triage' (one-shot CTF scan + flag hits + suggested next steps), 'hunt' (flags/creds/uploads/sqli/webshell/dns_exfil/icmp_covert/header_covert/timing/strings), 'decode' (usb_keyboard/usb_mouse/http/dns/icmp/ftp_smtp/payload_chain), 'stream' (tcp:N/udp:N flow view), 'carve' (magic-byte file carving). Pitfalls: pass 'key' for non-default Behinder/Godzilla passwords; pass export=true or outputs=[...] to write carved files or mouse SVG/CSV."
+    kind:
+      type: string
+      enum:
+        - all
+        - flags
+        - creds
+        - uploads
+        - sqli
+        - webshell
+        - dns_exfil
+        - icmp_covert
+        - header_covert
+        - timing
+        - strings
+        - usb_keyboard
+        - usb_mouse
+        - http
+        - dns
+        - icmp
+        - ftp_smtp
+        - payload_chain
+      description: "Sub-mode for action='hunt' (all..strings) or action='decode' (usb_keyboard..payload_chain)."
+    input_file:
+      type: string
+      description: "Optional capture filename inside EDGETOOLS_INPUT_DIR (/inputs); auto-selects sole regular file when omitted."
+    key:
+      type: string
+      description: "Optional custom webshell key/password (alias: 'pass') for Behinder/Godzilla decryption."
+    flag_pattern:
+      type: string
+      description: "Optional custom flag prefix (e.g. 'MYCTF' matching MYCTF{...})."
+    stream_id:
+      type: string
+      description: "Target stream ID for action='stream' (e.g. 'tcp:0')."
+    view:
+      type: string
+      enum:
+        - utf8
+        - http
+        - hex
+        - raw_b64
+      default: utf8
+      description: "Stream output format."
+    direction:
+      type: string
+      enum:
+        - both
+        - c2s
+        - s2c
+      default: both
+      description: "Stream direction filter."
+    query:
+      type: string
+      description: "Case-insensitive substring filter for hunt(kind=strings)."
+    invert_y:
+      type: boolean
+      default: false
+      description: "Flip Y axis when exporting USB mouse SVG."
+    export:
+      type: boolean
+      default: false
+      description: "Write carved files or USB mouse SVG/CSV to /outputs (max 8 flat files)."
+    outputs:
+      type: array
+      maxItems: 8
+      items:
+        type: string
+      description: "Explicit flat output filenames (max 8; pass [] for metadata only)."
+    output_dir:
+      type: string
+      description: "Optional output directory override (must stay within EDGETOOLS_OUTPUT_DIR when set)."
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 200
+      default: 50
+      description: "Max items per result array."
+    offset:
+      type: integer
+      minimum: 0
+      default: 0
+      description: "Pagination/byte offset."
+    length:
+      type: integer
+      minimum: 16
+      maximum: 4096
+      default: 1024
+      description: "Byte window length for action='stream'."
+    max_input_bytes:
+      type: integer
+      minimum: 1
+      maximum: 67108864
+      default: 67108864
+      description: "Max input file size in bytes (default 64 MiB)."
+    max_packets:
+      type: integer
+      minimum: 1
+      maximum: 200000
+      default: 200000
+      description: "Max parsed packets (default 200000)."

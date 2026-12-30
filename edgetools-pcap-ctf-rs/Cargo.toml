@@ -1,0 +1,23 @@
+[package]
+name = "edgetools-pcap-ctf-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency, pure-Rust, dual-mode CTFer rapid pcap/pcapng forensic & covert-channel engine for EdgeAgentsTools"
+license-file = "../LICENSE"
+
+[lib]
+name = "edgetools_pcap_ctf_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "edgetools-pcap-ctf-rs"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

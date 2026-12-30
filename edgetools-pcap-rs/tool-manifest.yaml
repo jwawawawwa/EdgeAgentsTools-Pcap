@@ -1,0 +1,156 @@
+apiVersion: edgetools.io/v1alpha1
+kind: ToolManifest
+metadata:
+  id: edgetools-pcap-rs
+  version: "0.1.0"
+  title: "EdgeTools PCAP/PCAPNG Forensic Engine"
+  summary: "Zero-dependency pure-Rust static pcap/pcapng analyzer for AI agents. Parses Classic PCAP (LE/BE, us/ns) and PCAPNG, reassembles TCP/UDP streams, decodes HTTP/1.x (chunked, gzip/deflate, multipart), DNS (entropy, compression pointers), TLS ClientHello (SNI, ALPN, JA3), ICMP anomalies, cleartext creds (HTTP Basic/Bearer/Form, FTP, SMTP, POP3), and carves embedded files (PNG/JPEG/GIF/ZIP/PDF/ELF). Boundaries: does NOT decrypt TLS traffic or decode USB HID keystrokes/mouse; use validate first for malformed/truncated checks."
+  # EdgeAgentsTools schema only allows official-open-source / official-closed-source / community-open-source;
+  # full source is published under PolyForm Noncommercial 1.0.0 + Share-Alike (not OSI open source).
+  channel: official-open-source
+  license: LicenseRef-PolyForm-Noncommercial-1.0.0-SA
+  repository: https://github.com/jwawawawwa/EdgeAgentsTools-Pcap
+runtime:
+  protocol: cli-json
+  # Placeholder digest: replace with the remote GHCR manifest list @sha256 after publishing the OCI image.
+  image: ghcr.io/jwawawawwa/edgetools-pcap-rs@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  keepWarm: false
+  entrypoint:
+    - /usr/local/bin/edgetools-pcap-rs
+caching:
+  ttlSeconds: 86400
+permissions:
+  network:
+    mode: none
+    allowHosts: []
+    allowPorts: []
+  llm:
+    allowGateway: false
+  filesystem:
+    readOnlyRoot: true
+    workspaceMount: /workspace
+  resources:
+    cpuMillicores: 500
+    memoryMB: 256
+    timeoutSeconds: 30
+inputSchema:
+  type: object
+  properties:
+    action:
+      type: string
+      enum:
+        - validate
+        - triage
+        - query
+        - stream
+        - extract
+      default: triage
+      description: "Action: 'validate' (preflight check, no outputs), 'triage' (one-shot summary, default), 'query' (paginated facts by kind), 'stream' (reassembled tcp:N/udp:N view), 'extract' (list or export files). Pitfalls: stream_id uses tcp:0/udp:0; extract only writes files when export=true or outputs is non-empty; TLS payload decryption is out of scope."
+    kind:
+      type: string
+      enum:
+        - packets
+        - conversations
+        - dns
+        - http
+        - tls
+        - icmp
+        - credentials
+        - strings
+        - anomalies
+      description: "Sub-view for action='query' (default: conversations)."
+    input_file:
+      type: string
+      description: "Optional capture filename inside EDGETOOLS_INPUT_DIR (/inputs); omits to auto-select the sole regular file."
+    dryRun:
+      type: boolean
+      default: false
+      description: "Alias that forces action='validate' without writing outputs."
+    stream_id:
+      type: string
+      description: "Target flow ID for action='stream' or filter for action='extract' (e.g. 'tcp:0', 'udp:1')."
+    txn_id:
+      type: string
+      description: "Optional HTTP transaction ID inside stream (e.g. 'txn:0')."
+    view:
+      type: string
+      enum:
+        - utf8
+        - http
+        - hex
+        - raw_b64
+      default: utf8
+      description: "Output representation for action='stream'."
+    direction:
+      type: string
+      enum:
+        - both
+        - c2s
+        - s2c
+      default: both
+      description: "Traffic direction slice for action='stream'."
+    source:
+      type: string
+      enum:
+        - all
+        - http
+        - stream
+        - carve
+      default: all
+      description: "Object source filter for action='extract'."
+    query:
+      type: string
+      description: "Case-insensitive substring filter for action='query'."
+    host:
+      type: string
+      description: "IP, HTTP Host, DNS qname, or TLS SNI substring filter."
+    port:
+      type: integer
+      minimum: 1
+      maximum: 65535
+      description: "TCP/UDP port filter for packets/conversations."
+    proto:
+      type: string
+      description: "Protocol filter (tcp, udp, icmp, icmpv6, arp)."
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 200
+      default: 50
+      description: "Max items per page (1..200, default: 50)."
+    offset:
+      type: integer
+      minimum: 0
+      default: 0
+      description: "Pagination offset or byte offset for action='stream'."
+    length:
+      type: integer
+      minimum: 16
+      maximum: 4096
+      default: 512
+      description: "Byte window length for action='stream' (16..4096)."
+    export:
+      type: boolean
+      default: false
+      description: "When true with action='extract', write up to 8 flat files to /outputs."
+    outputs:
+      type: array
+      maxItems: 8
+      items:
+        type: string
+      description: "Explicit flat output filenames for action='extract' (max 8; pass [] to list only)."
+    output_dir:
+      type: string
+      description: "Optional output directory override (must stay within EDGETOOLS_OUTPUT_DIR when set)."
+    max_input_bytes:
+      type: integer
+      minimum: 1
+      maximum: 67108864
+      default: 67108864
+      description: "Max input file size in bytes (default 64 MiB)."
+    max_packets:
+      type: integer
+      minimum: 1
+      maximum: 200000
+      default: 200000
+      description: "Max parsed packets (default 200000)."

@@ -1,0 +1,20 @@
+[package]
+name = "edgetools-pcap-webui"
+version = "1.0.0"
+edition = "2021"
+description = "Portable offline single-binary Windows WebUI workbench for EdgeTools PCAP/PCAPNG forensics"
+license-file = "../LICENSE"
+
+[[bin]]
+name = "edgetools-pcap-webui"
+path = "src/main.rs"
+
+[dependencies]
+edgetools-pcap-ctf-rs = { path = "../edgetools-pcap-ctf-rs" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true
